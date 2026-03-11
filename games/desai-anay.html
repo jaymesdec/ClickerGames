@@ -1,0 +1,240 @@
+<!--
+There is a lot to unpack in this game. If I were to put it simply, it is a clicker game where clicking holds two roles, and it can be automated with powerups and upgrades. 
+The quality of coins improves and lets you buy things for a cheaper cost at the expense of your resources. There is also an aspect of strategy of worldbuilding as yyou can buy and conquer lands.
+I iterated quite a bit, hence there are three submissions in canvas. I'm very happy with how this game turned out. These iterations included new factories, map functions and overall QoL and new powerups.
+I have made a manual/guide for this incase you are interested in how to actually play the game in detail, I had Chatgpt make a manual for it which is this: 
+https://docs.google.com/document/d/1YrMKjiGZRRKeED7tUmICSdLk1z3kf8uuYHYVhwJ2WxU/edit?usp=sharing. 
+If what I have given does not work, just reach out to me and I will email you the doc link.
+-->
+<!DOCTYPE html>
+<html>
+<head>
+<title>Empire Idle - Final</title>
+<style>
+body { font-family: Arial; background: linear-gradient(120deg,#2b5876,#4e4376); color: white; text-align:center; margin:0;}
+#nav { background:#111; padding:10px;}
+button { padding:10px 16px; margin:6px; border:none; border-radius:12px; font-weight:bold; cursor:pointer; color:white; transition:0.2s;}
+button:hover { transform:scale(1.07); box-shadow:0 0 10px rgba(0,0,0,0.5);}
+.buyBtn{background:#4CAF50;}
+.refineBtn{background:#2196F3;}
+.mineBtn{background:#FF9800;}
+.factoryBtn{background:#9C27B0;}
+.powerBtn{background:#E91E63;}
+.mapBtn{background:#795548;}
+.helpBtn{background:#00BCD4;}
+.panel{ background:rgba(0,0,0,0.4); padding:15px; margin:15px; border-radius:10px; display:inline-block; width:320px; text-align:left;}
+.menu{ display:none;}
+#map{ display:grid; grid-template-columns:repeat(10,60px); grid-auto-rows:60px; gap:2px; justify-content:center; margin-top:20px; border:5px solid #333; border-radius:10px; background:#4aa;} 
+.tile{ display:flex; align-items:center; justify-content:center; font-size:10px; cursor:pointer; white-space:pre-line; text-align:center; position:relative; border:1px solid #222;}
+.tile.owned{background:#4caf50; color:#000;}
+.tile.enemy{background:#e53935;}
+.tile.neutral{background:#2196f3;}
+.tile.conquering{opacity:0.7;}
+.army{position:absolute; font-size:22px; pointer-events:none;}
+canvas{ background:#111; border-radius:8px;}
+</style>
+</head>
+<body>
+<h1>⚔ Empire Idle</h1>
+<h2 id="coinCounter">Coins: 50</h2>
+<h3 id="resourceCounter">Unmined Resources: 0</h3>
+<h3 id="minedCounter">Mined Resources: 0</h3>
+<h3 id="netWorth">Net Worth: $0.000</h3>
+
+<div id="nav">
+<button id="homeBtn" class="mineBtn">Home</button>
+<button id="economyBtn" class="refineBtn">Economy</button>
+<button id="factoriesBtn" class="factoryBtn">Factories</button>
+<button id="powerupsBtn" class="powerBtn">Powerups</button>
+<button id="mapBtn" class="mapBtn">World Map</button>
+<button id="helpBtn" class="helpBtn">Help</button>
+<button id="saveBtn" class="buyBtn">Save</button>
+</div>
+
+<div id="home" class="menu">
+<div class="panel">
+<h3>Resources</h3>
+<p>Click buttons or use upgrades to mine and refine resources!</p>
+<button class="mineBtn" id="mineResourceBtn">⛏ Mine Resource</button>
+<button class="refineBtn" id="refineCoinBtn">⚒ Refine Coin</button>
+</div>
+</div>
+
+<div id="economy" class="menu">
+<div class="panel">
+<h3>Workers</h3>
+Miners: <span id="miners">0</span><br>
+<button class="buyBtn" id="buyMinerBtn">Hire Miner (<span id="minerCost">50</span>)</button><br>
+Welders: <span id="welders">0</span><br>
+<button class="buyBtn" id="buyWelderBtn">Hire Welder (<span id="welderCost">80</span>)</button><br>
+Jewellers: <span id="jewellers">0</span><br>
+<button class="buyBtn" id="buyJewellerBtn">Hire Jeweller (<span id="jewellerCost">120</span>)</button>
+</div>
+<div class="panel">
+<h3>Coin Production</h3>
+<p>Coin Multiplier: <span id="coinMultDisplay">1</span>x</p>
+<p>Coin Material: <span id="coinMaterial">Bronze</span></p>
+<p>Coin Upgrades: <span id="coinUpgradeCount">0</span>/100</p>
+<button class="buyBtn" id="upgradeCoinBtn">Upgrade Coin</button>
+</div>
+</div>
+
+<div id="factoriesMenu" class="menu">
+<h2>Factories</h2>
+<button class="factoryBtn" id="buildFactoryBtn">Build Factory (<span id="factoryCost">500</span>)</button>
+<p>Factories Built: <span id="factoryCount">0</span></p>
+<div id="factoriesContainer"></div>
+</div>
+
+<div id="powerups" class="menu">
+<div class="panel">
+<button class="powerBtn" id="power1">⚙ Mechanical Replacement</button>
+<button class="powerBtn" id="power2">💰 Inflation</button>
+<button class="powerBtn" id="power3">👑 Tyrannical Taxes</button>
+<button class="powerBtn" id="power4">🌪 Hyper Inflation</button>
+<button class="powerBtn" id="power5">🛡 Army Boost</button>
+<button class="powerBtn" id="power6">⛏ Resource Discovery</button>
+</div>
+</div>
+
+<div id="mapMenu" class="menu">
+<h2>World Map</h2>
+<button id="zoomOutBtn">🔭 Zoom Out</button>
+<p>Click a tile to zoom in around it. Keyboard: Z = Zoom In | X = Zoom Out</p>
+<div id="map"></div>
+</div>
+
+<div id="help" class="menu">
+<div class="panel">
+<h3>Keyboard Controls & Help</h3>
+<ul>
+<li>M: Mine Resource</li>
+<li>R: Refine Coin</li>
+<li>1: Home</li>
+<li>2: Economy</li>
+<li>3: Factories</li>
+<li>4: Powerups</li>
+<li>5: World Map</li>
+<li>Z: Zoom In (click a tile to zoom)</li>
+<li>X: Zoom Out</li>
+</ul>
+<p>Game manual: <a href="https://docs.google.com/document/d/1YrMKjiGZRRKeED7tUmICSdLk1z3kf8uuYHYVhwJ2WxU/edit?usp=sharing" target="_blank">Click here</a></p>
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function formatNumber(num){ if(num>=1e12)return(num/1e12).toFixed(1)+"T"; if(num>=1e9)return(num/1e9).toFixed(1)+"B"; if(num>=1e6)return(num/1e6).toFixed(1)+"M"; if(num>=1e3)return(num/1e3).toFixed(1)+"K"; return Math.floor(num); }
+
+  let coins=50; let resources=rand(6000,47000); let mined=0;
+  let miners=0, welders=0, jewellers=0;
+  let coinMultiplier=1, priceMultiplier=1, coinUpgrades=0;
+  let factories=[]; let factoryCost=500; let factoryLimit=5;
+  let selectedPowerup=null; let zoomLevel="out";
+  let lands=[];
+
+  function openMenu(m){
+    let menus=document.getElementsByClassName("menu");
+    for(let i=0;i<menus.length;i++){ if(menus[i]) menus[i].style.display="none"; }
+    let menu=document.getElementById(m);
+    if(menu) menu.style.display="block";
+  }
+
+  document.getElementById("homeBtn").addEventListener("click",()=>openMenu("home"));
+  document.getElementById("economyBtn").addEventListener("click",()=>openMenu("economy"));
+  document.getElementById("factoriesBtn").addEventListener("click",()=>openMenu("factoriesMenu"));
+  document.getElementById("powerupsBtn").addEventListener("click",()=>openMenu("powerups"));
+  document.getElementById("mapBtn").addEventListener("click",()=>openMenu("mapMenu"));
+  document.getElementById("helpBtn").addEventListener("click",()=>openMenu("help"));
+
+  openMenu("home");
+
+  // Worker buttons
+  document.getElementById("buyMinerBtn").addEventListener("click",()=>{ let cost=50*priceMultiplier; if(coins>=cost){ coins-=cost; miners++; } });
+  document.getElementById("buyWelderBtn").addEventListener("click",()=>{ let cost=80*priceMultiplier; if(coins>=cost){ coins-=cost; welders++; } });
+  document.getElementById("buyJewellerBtn").addEventListener("click",()=>{ let cost=120*priceMultiplier; if(coins>=cost){ coins-=cost; jewellers++; } });
+
+  // Mining and refining
+  document.getElementById("mineResourceBtn").addEventListener("click",()=>{ if(resources>0){ resources--; mined++; } });
+  document.getElementById("refineCoinBtn").addEventListener("click",()=>{ if(mined>0){ mined--; coins+=coinMultiplier; } });
+
+  // Coin upgrade
+  document.getElementById("upgradeCoinBtn").addEventListener("click",()=>{
+    if(coinUpgrades<100 && coins>=100){ coins-=100; coinUpgrades++; coinMultiplier+=0.25; 
+      if(coinUpgrades==15) document.getElementById("coinMaterial").textContent="Silver";
+      if(coinUpgrades==40) document.getElementById("coinMaterial").textContent="Gold";
+      if(coinUpgrades==60) document.getElementById("coinMaterial").textContent="Platinum";
+      if(coinUpgrades==90) document.getElementById("coinMaterial").textContent="Diamond";
+      document.getElementById("coinUpgradeCount").textContent=coinUpgrades+"/100";
+    }
+  });
+
+  // Powerups (simplified activation)
+  let powerupCounts={mechanical:0, inflation:0, tax:0, hyper:0, army:0, discovery:0};
+  function activatePowerup(id){ alert('Powerup '+id+' activated!'); powerupCounts[id]=(powerupCounts[id]||0)+1; }
+  ["power1","power2","power3","power4","power5","power6"].forEach(id=>{ document.getElementById(id).addEventListener("click",()=>activatePowerup(id.replace("power",""))); });
+
+  // Map functions
+  function generateMap(){
+    let map=document.getElementById("map"); map.innerHTML="";
+    lands=[];
+    for(let i=0;i<100;i++){
+      let tile=document.createElement("div");
+      let type=Math.random()<0.3?'enemy':'neutral';
+      tile.className='tile '+type;
+      tile.dataset.index=i; tile.dataset.type=type;
+      tile.dataset.size=rand(1,5); tile.dataset.resources=rand(6000,47000);
+      if(i<rand(1,3)){ tile.className='tile owned'; tile.dataset.type='owned'; resources+=parseInt(tile.dataset.resources); }
+      tile.innerText=(tile.dataset.type==='neutral'?'Buy':(tile.dataset.type==='enemy'?'Conq':'Owned'));
+      tile.onclick=()=>setZoomIn(i);
+      map.appendChild(tile); lands.push(tile);
+    }
+  }
+
+  function setZoomIn(index){
+    let map=document.getElementById("map");
+    zoomLevel='in';
+    // Show 10x10 region around clicked tile
+    let start=Math.max(0,index-5);
+    let end=Math.min(lands.length-1,index+4);
+    lands.forEach((tile,i)=>tile.style.display=(i>=start&&i<=end)?'flex':'none');
+    lands[index].scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  document.getElementById("zoomOutBtn").addEventListener("click",()=>{
+    zoomLevel='out';
+    lands.forEach(tile=>tile.style.display='flex');
+  });
+
+  // Keyboard controls
+  document.addEventListener("keydown",function(e){
+    if(e.key=="m") mineResourceBtn.click();
+    if(e.key=="r") refineCoinBtn.click();
+    if(e.key=="1") homeBtn.click();
+    if(e.key=="2") economyBtn.click();
+    if(e.key=="3") factoriesBtn.click();
+    if(e.key=="4") powerupsBtn.click();
+    if(e.key=="5") mapBtn.click();
+    if(e.key=="z" && zoomLevel==='out') { if(lands.length>0) setZoomIn(0); }
+    if(e.key=="x" && zoomLevel==='in') zoomOutBtn.click();
+  });
+
+  generateMap();
+
+  setInterval(()=>{
+    let minedRate=Math.min(miners,resources); resources-=minedRate; mined+=minedRate;
+    let refined=Math.min(welders,mined); mined-=refined; coins+=refined*coinMultiplier;
+    document.getElementById("coinCounter").textContent="Coins: "+formatNumber(coins);
+    document.getElementById("resourceCounter").textContent="Unmined Resources: "+formatNumber(resources);
+    document.getElementById("minedCounter").textContent="Mined Resources: "+formatNumber(mined);
+    document.getElementById("miners").textContent=miners;
+    document.getElementById("welders").textContent=welders;
+    document.getElementById("jewellers").textContent=jewellers;
+    document.getElementById("factoryCount").textContent=factories.length;
+    document.getElementById("coinMultDisplay").textContent=coinMultiplier.toFixed(2);
+  },1000);
+});
+</script>
+</body>
+</html>

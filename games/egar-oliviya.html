@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Panda Clicker</title>
+
+<style>
+
+/* Remove default margins */
+body{
+margin:0;
+font-family:Arial;
+background:#e6f7e6;
+}
+
+/* Game layout (left shop + main area) */
+#game{
+display:flex;
+height:100vh;
+}
+
+/* SHOP PANEL */
+#shop{
+width:250px;
+background:#d9f2d9;
+padding:20px;
+border-right:3px solid #b3e6b3;
+overflow-y:auto;
+}
+
+/* Shop item boxes */
+.shop-item{
+background:white;
+padding:10px;
+margin-bottom:10px;
+border-radius:8px;
+cursor:pointer;
+transition:transform 0.1s;
+}
+
+/* Small hover animation */
+.shop-item:hover{
+transform:scale(1.05);
+}
+
+/* MAIN GAME AREA */
+#main{
+flex:1;
+text-align:center;
+padding-top:40px;
+position:relative;
+}
+
+/* Score display */
+#score{
+font-size:40px;
+margin-bottom:30px;
+}
+
+/* Panda clicker */
+#panda{
+font-size:140px;
+cursor:pointer;
+transition:transform 0.1s;
+}
+
+/* Panda click animation */
+#panda:active{
+transform:scale(0.9);
+}
+
+/* Bamboo confetti */
+.bamboo{
+position:absolute;
+font-size:25px;
+animation:fall 2s linear forwards;
+}
+
+/* Falling animation */
+@keyframes fall{
+0%{
+transform:translateY(-50px);
+opacity:1;
+}
+100%{
+transform:translateY(500px);
+opacity:0;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<!-- SHOP -->
+<div id="shop">
+
+<h2>🐼 Panda Shop</h2>
+
+<div class="shop-item" onclick="buyHelper()">
+Panda Helper (+1 click) — Cost: 20
+</div>
+
+<div class="shop-item" onclick="buyBabyPanda()">
+Baby Panda (+5 click) — Cost: 50
+</div>
+
+<div class="shop-item" onclick="buyFarm()">
+Bamboo Farm (+10 click) — Cost: 100
+</div>
+
+<div class="shop-item" onclick="buyTemple()">
+Panda Temple (+25 click) — Cost: 250
+</div>
+
+</div>
+
+<!-- MAIN GAME -->
+<div id="main">
+
+<div id="score">Bamboo: 0</div>
+
+<div id="panda">🐼</div>
+
+</div>
+
+</div>
+
+<script>
+/* i made it a panda clicker and when you click the panda bamboo confeti comes on to the screen. The more you click the panda the more bamboo you collect and then you can buy things in the shop.
+i made it a panda because its my faviorte animal and i made it green because they eat plants and plants are.*/
+/* Current bamboo amount */
+let score = 0;
+
+/* Bamboo earned per click */
+let clickPower = 1;
+
+/* Get elements */
+let scoreDisplay = document.getElementById("score");
+let panda = document.getElementById("panda");
+
+/* Clicking the panda */
+panda.addEventListener("click", function(){
+
+score += clickPower;
+
+updateScore();
+
+createBamboo();
+
+});
+
+/* Update score display */
+function updateScore(){
+scoreDisplay.textContent = "Bamboo: " + score;
+}
+
+/* BAMBOO CONFETTI */
+function createBamboo(){
+
+for(let i=0;i<10;i++){
+
+let bamboo = document.createElement("div");
+
+bamboo.classList.add("bamboo");
+
+bamboo.textContent = "🎋";
+
+/* Random position */
+bamboo.style.left = Math.random()*window.innerWidth+"px";
+
+document.body.appendChild(bamboo);
+
+/* Remove after animation */
+setTimeout(function(){
+bamboo.remove();
+},2000);
+
+}
+
+}
+
+/* SHOP FUNCTIONS */
+
+function buyHelper(){
+
+if(score>=20){
+score-=20;
+clickPower+=1;
+updateScore();
+alert("🐼 Panda Helper hired! +1 bamboo per click");
+}else{
+alert("Not enough bamboo!");
+}
+
+}
+
+function buyBabyPanda(){
+
+if(score>=50){
+score-=50;
+clickPower+=5;
+updateScore();
+alert("🐼 Baby Panda joined! +5 bamboo per click");
+}else{
+alert("Not enough bamboo!");
+}
+
+}
+
+function buyFarm(){
+
+if(score>=100){
+score-=100;
+clickPower+=10;
+updateScore();
+alert("🎋 Bamboo Farm built! +10 bamboo per click");
+}else{
+alert("Not enough bamboo!");
+}
+
+}
+
+function buyTemple(){
+
+if(score>=250){
+score-=250;
+clickPower+=25;
+updateScore();
+alert("⛩ Panda Temple unlocked! +25 bamboo per click");
+}else{
+alert("Not enough bamboo!");
+}
+
+}
+
+</script>
+
+</body>
+</html>

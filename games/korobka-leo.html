@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Simple Clicker Game</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    text-align:center;
+    margin:0;
+}
+
+#gameContainer{
+    margin-top:40px;
+}
+
+#score{
+    font-size:40px;
+    margin:20px;
+}
+
+#centerArea{
+    display:flex;
+    justify-content:center;
+}
+
+#gameArea{
+    position:relative;
+    width:500px;
+    height:300px;
+    border:2px solid lightgray;
+}
+
+#clickButton{
+    position:absolute;
+    font-size:20px;
+    padding:15px 30px;
+    cursor:pointer;
+}
+
+#escapeButton{
+    display:none;
+    position:absolute;
+    left:520px;
+    top:120px;
+    font-size:20px;
+    padding:15px 30px;
+}
+
+#upgradeArea{
+    margin-top:30px;
+}
+
+#winner{
+    font-size:60px;
+    color:green;
+    margin-top:30px;
+}
+
+button{
+    font-size:20px;
+    padding:15px 30px;
+    cursor:pointer;
+}
+
+h1{
+    cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="gameContainer">
+
+<h1 onclick="titleClicked()">Simple Clicker Game</h1>
+
+<p id="score">Score: 0</p>
+
+<div id="centerArea">
+
+<div id="gameArea">
+
+<button id="clickButton" onclick="buttonClicked()">Click Me!</button>
+
+<button id="escapeButton" onclick="escapeTrap()">Click Here</button>
+
+</div>
+
+</div>
+
+<div id="upgradeArea">
+<button id="upgradeButton" onclick="buyUpgrade()">
+Buy Double Points (Cost: 25)
+</button>
+</div>
+
+<p id="winner"></p>
+
+</div>
+
+<script>
+
+/* GAME VARIABLES */
+let score = 0;
+let totalClicks = 0;
+let trapActive = false;
+let pointsPerClick = 1;
+let upgradeStage = 0;
+let firstTrapShown = false;
+let gameOver = false;
+
+/* ELEMENTS */
+let scoreDisplay = document.getElementById("score");
+let button = document.getElementById("clickButton");
+let upgradeButton = document.getElementById("upgradeButton");
+let escapeButton = document.getElementById("escapeButton");
+let gameArea = document.getElementById("gameArea");
+let winnerText = document.getElementById("winner");
+
+/* START BUTTON POSITION */
+button.style.left = "200px";
+button.style.top = "120px";
+
+/* MAIN BUTTON CLICK */
+function buttonClicked(){
+
+    if(gameOver) return;
+
+    if(trapActive){
+
+        score = 0;
+        updateScore();
+        alert("You clicked when you shouldn't!");
+        return;
+
+    }
+
+    totalClicks++;
+    score += pointsPerClick;
+
+    updateScore();
+
+    if(totalClicks === 6 && !firstTrapShown){
+        activateTrap();
+        firstTrapShown = true;
+        return;
+    }
+
+    if((totalClicks % 13 === 0 || totalClicks % 14 === 0) && firstTrapShown){
+        activateTrap();
+    }
+
+    if(score >= 10){
+        randomMove();
+    }
+
+}
+
+/* ACTIVATE TRAP */
+function activateTrap(){
+
+    trapActive = true;
+    button.textContent = "DO NOT CLICK ME!";
+    escapeButton.style.display = "inline-block";
+
+}
+
+/* ESCAPE BUTTON */
+function escapeTrap(){
+
+    if(gameOver) return;
+
+    trapActive = false;
+    button.textContent = "Click Me!";
+    escapeButton.style.display = "none";
+
+    score += pointsPerClick;
+    updateScore();
+
+}
+
+/* UPDATE SCORE */
+function updateScore(){
+    scoreDisplay.textContent = "Score: " + score;
+}
+
+/* TITLE TRAP CLEAR */
+function titleClicked(){
+
+    if(gameOver) return;
+
+    if(trapActive){
+        trapActive = false;
+        button.textContent = "Click Me!";
+        escapeButton.style.display = "none";
+    }
+
+}
+
+/* UPGRADE SYSTEM */
+function buyUpgrade(){
+
+    if(gameOver) return;
+
+    if(upgradeStage === 0 && score >= 25){
+
+        score -= 25;
+        pointsPerClick = 2;
+        upgradeStage = 1;
+
+        upgradeButton.textContent = "Buy Triple Points (Cost: 50)";
+        updateScore();
+
+    }
+
+    else if(upgradeStage === 1 && score >= 50){
+
+        score -= 50;
+        pointsPerClick = 3;
+        upgradeStage = 2;
+
+        upgradeButton.textContent = "Buy Auto Clicker (Cost: 75)";
+        updateScore();
+
+    }
+
+    else if(upgradeStage === 2 && score >= 75){
+
+        score -= 75;
+        upgradeStage = 3;
+
+        startAutoClicker();
+
+        /* TEXT CHANGED HERE */
+        upgradeButton.textContent = "End Game (200 Points)";
+
+        updateScore();
+
+    }
+
+    else if(upgradeStage === 3 && score >= 200){
+
+        score -= 200;
+
+        gameOver = true;
+
+        upgradeButton.style.display = "none";
+        button.style.display = "none";
+        escapeButton.style.display = "none";
+
+        winnerText.textContent = "You Win!";
+
+        updateScore();
+
+    }
+
+    else{
+
+        alert("Not enough points!");
+
+    }
+
+}
+
+/* AUTO CLICKER */
+function startAutoClicker(){
+
+    setInterval(function(){
+
+        if(gameOver) return;
+
+        score += 1;
+        updateScore();
+
+    },1000);
+
+}
+
+/* BUTTON MOVEMENT */
+function randomMove(){
+
+    let random = Math.random();
+
+    if(random < 0.2){
+
+        let maxX = gameArea.clientWidth - button.offsetWidth;
+        let maxY = gameArea.clientHeight - button.offsetHeight;
+
+        let x = Math.random() * maxX;
+        let y = Math.random() * maxY;
+
+        button.style.left = x + "px";
+        button.style.top = y + "px";
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>

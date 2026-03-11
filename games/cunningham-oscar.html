@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Space Invader Clicker</title>
+
+<style>
+body {
+  background:black;
+  color:white;
+  font-family:monospace;
+  text-align:center;
+}
+#topBar {
+  padding:10px;
+  background:#111;
+}
+button {
+  padding:8px;
+  margin:4px;
+  background:#222;
+  color:white;
+  border:1px solid #555;
+  cursor:pointer;
+}
+canvas {
+  background:black;
+  border:2px solid #333;
+  display:block;
+  margin:auto;
+}
+#shop {
+  margin-top:10px;
+  background:#111;
+  padding:10px;
+  height:150px;
+  overflow:auto;
+}
+#inventory {
+  background:#111;
+  padding:10px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="topBar">
+Money: $<span id="money">0</span> |
+Bullets: <span id="bullets">0</span> |
+Damage: <span id="damage">1</span> |
+Bullets/Click: <span id="bpc">1</span> |
+Laser Cost: <span id="laserCost">0</span>
+<br><br>
+<button onclick="gainBullets()">Gain Bullets</button>
+<button onclick="shoot()">Shoot</button>
+<button onclick="laser()">Laser</button>
+<button onclick="startWave()">Start Wave</button>
+<button onclick="toggleInventory()">Inventory</button>
+<button onclick="newGame()">New Game</button>
+</div>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<div id="inventory" style="display:none"></div>
+<div id="shop"></div>
+
+<script>
+/* I decided to make a space invaders type of game for a few reasons: I wanted to have the retro style, blend clicker with battle, and more. I wanted to make a retro styled game because I knew I would be able to get the design that I wished for. I wanted to blend clicker with battle because I thought that it would make an exciting idea similar to mixing genres in music. */
+let canvas=document.getElementById("game");
+let ctx=canvas.getContext("2d");
+
+let money=0;
+let bullets=0;
+let damage=1;
+let bulletsPerClick=1;
+let wave=0;
+
+let enemies=[], enemyBullets=[], playerBullets=[], explosions=[];
+let formationX=100, formationDirection=1;
+let starfield=[], inventory=[];
+
+/* Player position */
+let playerX=400;
+const playerY=370;
+const playerWidth=40;
+const playerHeight=10;
+let moveLeft=false, moveRight=false;
+
+/* Upgrade levels and costs */
+let autoClickerLevel=0, damageUpgradeLevel=0, bulletUpgradeLevel=0;
+let autoClickerCost=50, damageCost=30, bulletCost=20;
+
+/* =========================
+   STARFIELD BACKGROUND
+========================= */
+for(let i=0;i<100;i++){
+  starfield.push({x:Math.random()*800,y:Math.random()*400,speed:Math.random()*1+0.2});
+}
+
+/* =========================
+   PIXEL ALIEN DRAW
+========================= */
+function drawAlien(x,y){
+  ctx.fillStyle="lime";
+  ctx.fillRect(x+6,y,4,4); ctx.fillRect(x+12,y,4,4);
+  ctx.fillRect(x,y+4,20,4);
+  ctx.fillRect(x,y+8,4,4); ctx.fillRect(x+16,y+8,4,4);
+  ctx.fillRect(x+4,y+8,12,4);
+  ctx.fillRect(x+4,y+12,4,4); ctx.fillRect(x+12,y+12,4,4);
+}
+
+/* =========================
+   START WAVE (WEAKER START)
+========================= */
+function startWave(){
+  wave++; enemies=[];
+  let baseHP = Math.max(3, 5 + wave*1); // start weaker
+  for(let r=0;r<3;r++){
+    for(let c=0;c<8;c++){
+      enemies.push({x:formationX+c*60, y:50+r*50, hp:baseHP, maxHp:baseHP});
+    }
+  }
+}
+
+/* =========================
+   BULLET CLICK
+========================= */
+function gainBullets(){ bullets+=bulletsPerClick; }
+
+/* =========================
+   SHOOT BULLET
+========================= */
+function shoot(){
+  if(bullets<=0) return;
+  bullets--;
+  playerBullets.push({x:playerX+18,y:playerY,speed:6});
+}
+
+/* =========================
+   LASER
+========================= */
+function laser(){
+  let totalHealth = enemies.reduce((sum,e)=>sum+e.hp,0);
+  let cost=Math.floor(totalHealth*1.25);
+  if(bullets<cost) return;
+  bullets-=cost;
+  enemies=[]; money+=100*wave;
+}
+
+/* =========================
+   UPDATE LASER COST
+========================= */
+function updateLaserCost(){
+  let totalHealth = enemies.reduce((sum,e)=>sum+e.hp,0);
+  document.getElementById("laserCost").textContent=Math.floor(totalHealth*1.25);
+}
+
+/* =========================
+   DRAW HEALTH BAR
+========================= */
+function drawHealth(enemy){
+  let percent=enemy.hp/enemy.maxHp;
+  ctx.fillStyle="red"; ctx.fillRect(enemy.x,enemy.y-6,20,3);
+  ctx.fillStyle="lime"; ctx.fillRect(enemy.x,enemy.y-6,20*percent,3);
+}
+
+/* =========================
+   ENEMY SHOOTING
+========================= */
+function enemyShoot(enemy){
+  if(Math.random()<0.002){
+    enemyBullets.push({x:enemy.x+10,y:enemy.y+10,speed:3});
+  }
+}
+
+/* =========================
+   EXPLOSION
+========================= */
+function createExplosion(x,y){ explosions.push({x:x,y:y,life:20}); }
+function drawExplosions(){
+  explosions.forEach((e,i)=>{
+    ctx.fillStyle="orange"; ctx.beginPath();
+    ctx.arc(e.x,e.y,20-e.life,0,Math.PI*2); ctx.fill();
+    e.life--;
+    if(e.life<=0) explosions.splice(i,1);
+  });
+}
+
+/* =========================
+   STARFIELD
+========================= */
+function updateStars(){
+  ctx.fillStyle="white";
+  starfield.forEach(s=>{
+    s.y+=s.speed;
+    if(s.y>400) s.y=0;
+    ctx.fillRect(s.x,s.y,2,2);
+  });
+}
+
+/* =========================
+   SHOP SYSTEM
+========================= */
+function renderShop(){
+  let shop=document.getElementById("shop"); shop.innerHTML="";
+  /* Auto Clicker */
+  let autoBtn=document.createElement("button");
+  autoBtn.textContent="Auto Clicker Lv."+autoClickerLevel+" ($"+autoClickerCost+")";
+  autoBtn.onclick=function(){
+    if(money>=autoClickerCost){ money-=autoClickerCost; autoClickerLevel++;
+      autoClickerCost=Math.floor(autoClickerCost*1.5);}
+  }
+  shop.appendChild(autoBtn);
+
+  /* Damage Upgrade */
+  let dmgBtn=document.createElement("button");
+  dmgBtn.textContent="Stronger Bullets Lv."+damageUpgradeLevel+" ($"+damageCost+")";
+  dmgBtn.onclick=function(){
+    if(money>=damageCost){ money-=damageCost; damage++; damageUpgradeLevel++;
+      damageCost=Math.floor(damageCost*1.6);}
+  }
+  shop.appendChild(dmgBtn);
+
+  /* Bullets per Click */
+  let bulletBtn=document.createElement("button");
+  bulletBtn.textContent="More Bullets/Click Lv."+bulletUpgradeLevel+" ($"+bulletCost+")";
+  bulletBtn.onclick=function(){
+    if(money>=bulletCost){ money-=bulletCost; bulletsPerClick++; bulletUpgradeLevel++;
+      bulletCost=Math.floor(bulletCost*1.6);}
+  }
+  shop.appendChild(bulletBtn);
+}
+
+/* =========================
+   INVENTORY
+========================= */
+function toggleInventory(){
+  let inv=document.getElementById("inventory");
+  inv.style.display=inv.style.display=="none"?"block":"none";
+  inv.innerHTML="Powerups:<br>"+inventory.join("<br>");
+}
+
+/* =========================
+   SAVE SYSTEM
+========================= */
+function saveGame(){
+  let data={money:money, damage:damage, bulletsPerClick:bulletsPerClick,
+            autoClickerLevel:autoClickerLevel, damageUpgradeLevel:damageUpgradeLevel, bulletUpgradeLevel:bulletUpgradeLevel};
+  localStorage.setItem("spaceSave",JSON.stringify(data));
+}
+function loadGame(){
+  let data=localStorage.getItem("spaceSave");
+  if(data){
+    data=JSON.parse(data);
+    money=data.money; damage=data.damage; bulletsPerClick=data.bulletsPerClick;
+    autoClickerLevel=data.autoClickerLevel; damageUpgradeLevel=data.damageUpgradeLevel; bulletUpgradeLevel=data.bulletUpgradeLevel;
+  }
+}
+
+/* =========================
+   NEW GAME
+========================= */
+function newGame(){
+  money=0; bullets=0; damage=1; bulletsPerClick=1; wave=0;
+  autoClickerLevel=0; damageUpgradeLevel=0; bulletUpgradeLevel=0;
+  autoClickerCost=50; damageCost=30; bulletCost=20;
+  enemies=[]; enemyBullets=[]; playerBullets=[]; explosions=[]; inventory=[];
+  playerX=400;
+}
+
+/* =========================
+   PLAYER MOVEMENT KEYS
+========================= */
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowLeft") moveLeft=true;
+  if(e.key==="ArrowRight") moveRight=true;
+});
+document.addEventListener("keyup", e=>{
+  if(e.key==="ArrowLeft") moveLeft=false;
+  if(e.key==="ArrowRight") moveRight=false;
+});
+
+/* =========================
+   MAIN GAME LOOP
+========================= */
+function gameLoop(){
+  ctx.clearRect(0,0,800,400);
+
+  /* stars */
+  updateStars();
+
+  /* formation movement */
+  formationX+=formationDirection*0.5;
+  if(formationX>200||formationX<50) formationDirection*=-1;
+
+  /* enemies */
+  enemies.forEach((enemy,i)=>{
+    enemy.x+=formationDirection*0.2;
+    drawAlien(enemy.x,enemy.y);
+    drawHealth(enemy);
+    enemyShoot(enemy);
+  });
+
+  /* player bullets */
+  playerBullets.forEach((b,i)=>{
+    b.y-=6;
+    ctx.fillStyle="yellow"; ctx.fillRect(b.x,b.y,4,10);
+    enemies.forEach((e,ei)=>{
+      if(b.x>e.x && b.x<e.x+20 && b.y>e.y && b.y<e.y+20){
+        e.hp-=damage;
+        playerBullets.splice(i,1);
+        if(e.hp<=0){ createExplosion(e.x,e.y); enemies.splice(ei,1); money+=5; }
+      }
+    });
+  });
+
+  /* enemy bullets */
+  enemyBullets.forEach((b,i)=>{ b.y+=3; ctx.fillStyle="red"; ctx.fillRect(b.x,b.y,4,10); });
+
+  /* explosions */
+  drawExplosions();
+
+  /* auto clicker */
+  if(autoClickerLevel>0) bullets += autoClickerLevel*0.02;
+
+  /* player movement */
+  if(moveLeft) playerX-=4;
+  if(moveRight) playerX+=4;
+  if(playerX<0) playerX=0;
+  if(playerX>760) playerX=760; // canvas width - player width
+
+  /* draw player */
+  ctx.fillStyle="cyan";
+  ctx.fillRect(playerX, playerY, playerWidth, playerHeight);
+
+  /* UI updates */
+  document.getElementById("money").textContent=Math.floor(money);
+  document.getElementById("bullets").textContent=Math.floor(bullets);
+  document.getElementById("damage").textContent=damage;
+  document.getElementById("bpc").textContent=bulletsPerClick;
+
+  renderShop();
+  updateLaserCost();
+  saveGame();
+
+  requestAnimationFrame(gameLoop);
+}
+
+loadGame();
+gameLoop();
+</script>
+
+</body>
+</html>

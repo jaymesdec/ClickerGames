@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garfield Clicker Deluxe</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background-color: #ffe5b4;
+        margin: 0;
+        padding: 50px;
+    }
+    h1 { color: #ff4500; }
+    #lasagnaCount { font-size: 2em; margin: 20px; color: #b22222; }
+    #lasagnaButton {
+        background-color: #ff6347;
+        border: 2px solid #b22222;
+        border-radius: 15px;
+        padding: 20px 40px;
+        font-size: 1.5em;
+        cursor: pointer;
+        color: white;
+        transition: transform 0.1s;
+    }
+    #lasagnaButton:active { transform: scale(0.95); }
+    #upgrades { margin-top: 30px; }
+    .upgradeButton {
+        display: block;
+        margin: 10px auto;
+        padding: 10px 20px;
+        border-radius: 8px;
+        border: 1px solid #b22222;
+        cursor: pointer;
+        background-color: #ffd700;
+        width: 250px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🍝 Garfield Clicker Deluxe!</h1>
+<p id="lasagnaCount">0 Lasagna</p>
+<button id="lasagnaButton">Click for Lasagna!</button>
+
+<div id="upgrades">
+    <button class="upgradeButton" id="upgradeExtraLasagna">Extra Lasagna</button>
+    <button class="upgradeButton" id="upgradeEmployees">More Employees at Vito's</button>
+    <button class="upgradeButton" id="upgradeFranchises">Extra Vito's Franchises</button>
+</div>
+
+<p id="lpsDisplay">Lasagna per second: 0</p>
+
+<script>
+
+  /*First I asked for a cookie clicker and then i spent a lot of time trying to deecide how to make it my own. I decided on making it about garfield and having it be like cookie clicker where you can buy upgrades. I like the color scheme because it is lasagna themed. I also made it so that the upgrades get more expensive depending on ho wmany you have.*/
+    let lasagna = 0;          // Total lasagna
+    let clickValue = 1;       // Lasagna per click
+    let lps = 0;              // Lasagna per second
+
+    // Upgrade info
+    let upgrades = {
+        extraLasagna: { lpsGain: 1, cost: 10, costIncrease: 5 },
+        employees: { lpsGain: 10, cost: 100, costIncrease: 10 },
+        franchises: { lpsGain: 100, cost: 2000, costIncrease: 100 }
+    };
+
+    const lasagnaCountElement = document.getElementById("lasagnaCount");
+    const lpsDisplayElement = document.getElementById("lpsDisplay");
+
+    const upgradeExtraLasagnaBtn = document.getElementById("upgradeExtraLasagna");
+    const upgradeEmployeesBtn = document.getElementById("upgradeEmployees");
+    const upgradeFranchisesBtn = document.getElementById("upgradeFranchises");
+
+    // Click for lasagna
+    function clickLasagna() {
+        lasagna += clickValue;
+        updateDisplay();
+    }
+
+    // Buy functions
+    function buyUpgrade(upgrade) {
+        if (lasagna >= upgrades[upgrade].cost) {
+            lasagna -= upgrades[upgrade].cost;
+            lps += upgrades[upgrade].lpsGain;
+            upgrades[upgrade].cost += upgrades[upgrade].costIncrease; // Increase cost for next purchase
+            updateDisplay();
+        } else {
+            alert("Not enough lasagna!");
+        }
+    }
+
+    // Update display
+    function updateDisplay() {
+        lasagnaCountElement.textContent = Math.floor(lasagna) + " Lasagna";
+        lpsDisplayElement.textContent = "Lasagna per second: " + lps;
+
+        upgradeExtraLasagnaBtn.textContent = "Extra Lasagna (Cost: " + upgrades.extraLasagna.cost + ")";
+        upgradeEmployeesBtn.textContent = "More Employees at Vito's (Cost: " + upgrades.employees.cost + ")";
+        upgradeFranchisesBtn.textContent = "Extra Vito's Franchises (Cost: " + upgrades.franchises.cost + ")";
+    }
+
+    // Auto-increment lasagna per second
+    setInterval(() => {
+        lasagna += lps;
+        updateDisplay();
+    }, 1000);
+
+    document.getElementById("lasagnaButton").addEventListener("click", clickLasagna);
+    upgradeExtraLasagnaBtn.addEventListener("click", () => buyUpgrade('extraLasagna'));
+    upgradeEmployeesBtn.addEventListener("click", () => buyUpgrade('employees'));
+    upgradeFranchisesBtn.addEventListener("click", () => buyUpgrade('franchises'));
+
+    updateDisplay(); // Initial display
+</script>
+
+</body>
+</html>

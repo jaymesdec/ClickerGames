@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRIAD — The Clicker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0a0610;
+    --deep: #120920;
+    --mid: #1e0f38;
+    --core: #2d1060;
+    --glow: #7c3aed;
+    --bright: #a855f7;
+    --flash: #d8b4fe;
+    --white: #f3e8ff;
+    --accent: #c026d3;
+    --gold: #fbbf24;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--void);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* Radial glow behind center */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    transition: opacity 0.1s;
+  }
+
+  /* TITLE */
+  .title-block {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+  }
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    letter-spacing: 0.3em;
+    color: var(--bright);
+    text-shadow: 0 0 30px rgba(168,85,247,0.8), 0 0 60px rgba(168,85,247,0.3);
+    line-height: 1;
+  }
+  .title-block .sub {
+    font-size: 0.55rem;
+    letter-spacing: 0.4em;
+    color: rgba(168,85,247,0.5);
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* SCORE DISPLAY */
+  .score-area {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 10;
+  }
+  .score-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 5.5rem;
+    line-height: 1;
+    color: var(--white);
+    text-shadow: 0 0 20px rgba(216,180,254,0.5);
+    transition: transform 0.05s;
+    display: block;
+  }
+  .score-value.pop {
+    animation: scorePop 0.15s ease-out;
+  }
+  .score-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.35em;
+    color: rgba(168,85,247,0.55);
+    text-transform: uppercase;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    position: absolute;
+    top: 240px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 40px;
+    z-index: 10;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    color: var(--bright);
+    line-height: 1;
+  }
+  .stat-lbl {
+    font-size: 0.5rem;
+    letter-spacing: 0.3em;
+    color: rgba(168,85,247,0.4);
+    text-transform: uppercase;
+  }
+
+  /* TRIANGLE CLICKER */
+  .clicker-zone {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 260px;
+    height: 260px;
+    cursor: pointer;
+    z-index: 20;
+    margin-top: 20px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .triangle-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease-out;
+  }
+  .triangle-wrap:active {
+    transform: scale(0.93);
+  }
+
+  .triangle-svg {
+    width: 200px;
+    height: 200px;
+    filter: drop-shadow(0 0 18px rgba(124,58,237,0.9)) drop-shadow(0 0 40px rgba(124,58,237,0.4));
+    transition: filter 0.1s;
+  }
+  .triangle-svg:hover {
+    filter: drop-shadow(0 0 28px rgba(168,85,247,1)) drop-shadow(0 0 60px rgba(168,85,247,0.6));
+  }
+
+  .tri-main {
+    fill: var(--core);
+    stroke: var(--bright);
+    stroke-width: 2.5;
+    transition: fill 0.08s;
+  }
+  .tri-inner {
+    fill: none;
+    stroke: rgba(168,85,247,0.3);
+    stroke-width: 1;
+  }
+  .tri-innermost {
+    fill: none;
+    stroke: rgba(168,85,247,0.15);
+    stroke-width: 0.8;
+  }
+
+  .clicker-zone:active .tri-main {
+    fill: var(--glow);
+  }
+
+  /* Orbit rings */
+  .orbit-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(124,58,237,0.2);
+    pointer-events: none;
+    animation: spin 8s linear infinite;
+  }
+  .orbit-ring:nth-child(2) {
+    width: 240px; height: 240px;
+    animation-duration: 12s;
+    animation-direction: reverse;
+  }
+  .orbit-ring:nth-child(3) {
+    width: 280px; height: 280px;
+    animation-duration: 20s;
+    border-color: rgba(124,58,237,0.1);
+  }
+  .orbit-dot {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: var(--bright);
+    border-radius: 50%;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 6px var(--bright);
+  }
+
+  /* UPGRADES PANEL */
+  .upgrades-panel {
+    position: absolute;
+    right: 32px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 220px;
+    z-index: 10;
+  }
+  .panel-title {
+    font-size: 0.55rem;
+    letter-spacing: 0.4em;
+    color: rgba(168,85,247,0.5);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(124,58,237,0.25);
+  }
+  .upgrade-btn {
+    background: rgba(45,16,96,0.5);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 6px;
+    padding: 10px 12px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    margin-bottom: 8px;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upgrade-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(124,58,237,0.2), transparent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .upgrade-btn:hover:not(:disabled)::before { opacity: 1; }
+  .upgrade-btn:hover:not(:disabled) {
+    border-color: var(--bright);
+    box-shadow: 0 0 12px rgba(124,58,237,0.4);
+    transform: translateX(-2px);
+  }
+  .upgrade-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .upgrade-btn.affordable {
+    border-color: rgba(168,85,247,0.6);
+    box-shadow: 0 0 8px rgba(124,58,237,0.25);
+  }
+  .upg-name {
+    font-weight: 700;
+    font-size: 0.7rem;
+    color: var(--flash);
+    display: block;
+    margin-bottom: 3px;
+  }
+  .upg-desc {
+    color: rgba(216,180,254,0.6);
+    font-size: 0.55rem;
+    display: block;
+    margin-bottom: 5px;
+  }
+  .upg-cost {
+    color: var(--gold);
+    font-size: 0.6rem;
+  }
+  .upg-owned {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: rgba(124,58,237,0.6);
+  }
+
+  /* MILESTONES */
+  .milestones-panel {
+    position: absolute;
+    left: 32px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 190px;
+    z-index: 10;
+  }
+  .milestone-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    opacity: 0.3;
+    transition: opacity 0.4s;
+  }
+  .milestone-item.unlocked {
+    opacity: 1;
+  }
+  .milestone-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .milestone-text {
+    font-size: 0.55rem;
+  }
+  .milestone-name {
+    color: var(--flash);
+    font-weight: 700;
+    display: block;
+    font-size: 0.6rem;
+  }
+  .milestone-req {
+    color: rgba(168,85,247,0.5);
+  }
+
+  /* BOTTOM BAR */
+  .bottom-bar {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    z-index: 10;
+  }
+  .bar-item {
+    text-align: center;
+  }
+  .bar-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--bright);
+    line-height: 1;
+  }
+  .bar-lbl {
+    font-size: 0.45rem;
+    letter-spacing: 0.3em;
+    color: rgba(168,85,247,0.35);
+    text-transform: uppercase;
+  }
+  .bar-sep {
+    width: 1px;
+    height: 30px;
+    background: rgba(124,58,237,0.3);
+  }
+
+  /* FLOAT LABELS */
+  .float-label {
+    position: fixed;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    color: var(--flash);
+    text-shadow: 0 0 10px var(--bright);
+    pointer-events: none;
+    animation: floatUp 0.8s ease-out forwards;
+    z-index: 100;
+  }
+
+  /* CRITICAL HIT */
+  .float-label.crit {
+    color: var(--gold);
+    font-size: 2.2rem;
+    text-shadow: 0 0 16px var(--gold);
+  }
+
+  /* ANIMATIONS */
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.6); }
+  }
+  @keyframes scorePop {
+    0%   { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 0.4; }
+    50%       { opacity: 1; }
+  }
+  @keyframes unlockPop {
+    0%   { transform: scale(0.5); opacity: 0; }
+    60%  { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .milestone-item.just-unlocked {
+    animation: unlockPop 0.4s ease-out;
+  }
+
+  /* PRESTIGE FLASH */
+  .screen-flash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, rgba(168,85,247,0.6), transparent 70%);
+    pointer-events: none;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.05s;
+  }
+  .screen-flash.active {
+    opacity: 1;
+    transition: opacity 0.3s;
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-flash" id="screenFlash"></div>
+
+<!-- Title -->
+<div class="title-block">
+  <h1>TRIAD</h1>
+  <div class="sub">The Triangle Clicker</div>
+</div>
+
+<!-- Score -->
+<div class="score-area">
+  <span class="score-value" id="scoreDisplay">0</span>
+  <div class="score-label">Triangles Claimed</div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat">
+    <div class="stat-val" id="cpsDisplay">0</div>
+    <div class="stat-lbl">Per Sec</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="clickPowerDisplay">1</div>
+    <div class="stat-lbl">Per Click</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val" id="critDisplay">5%</div>
+    <div class="stat-lbl">Crit Chance</div>
+  </div>
+</div>
+
+<!-- Milestones (Left) -->
+<div class="milestones-panel">
+  <div class="panel-title">Milestones</div>
+  <div id="milestoneList"></div>
+</div>
+
+<!-- Clicker -->
+<div class="clicker-zone" id="clicker">
+  <div class="orbit-ring"><div class="orbit-dot"></div></div>
+  <div class="orbit-ring"><div class="orbit-dot"></div></div>
+  <div class="orbit-ring"><div class="orbit-dot"></div></div>
+  <div class="triangle-wrap" id="triangleWrap">
+    <svg class="triangle-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Outer triangle -->
+      <polygon class="tri-main" points="100,12 188,168 12,168"/>
+      <!-- Inner decorative triangles -->
+      <polygon class="tri-inner" points="100,40 168,155 32,155"/>
+      <polygon class="tri-innermost" points="100,68 148,142 52,142"/>
+      <!-- Center dot -->
+      <circle cx="100" cy="115" r="4" fill="rgba(168,85,247,0.5)"/>
+      <!-- Top vertex glow -->
+      <circle cx="100" cy="12" r="3" fill="var(--bright)" opacity="0.7"/>
+      <circle cx="188" cy="168" r="3" fill="var(--bright)" opacity="0.7"/>
+      <circle cx="12" cy="168" r="3" fill="var(--bright)" opacity="0.7"/>
+    </svg>
+  </div>
+</div>
+
+<!-- Upgrades (Right) -->
+<div class="upgrades-panel">
+  <div class="panel-title">Upgrades</div>
+  <div id="upgradeList"></div>
+</div>
+
+<!-- Bottom bar -->
+<div class="bottom-bar">
+  <div class="bar-item">
+    <div class="bar-val" id="totalDisplay">0</div>
+    <div class="bar-lbl">Total Earned</div>
+  </div>
+  <div class="bar-sep"></div>
+  <div class="bar-item">
+    <div class="bar-val" id="clicksDisplay">0</div>
+    <div class="bar-lbl">Total Clicks</div>
+  </div>
+  <div class="bar-sep"></div>
+  <div class="bar-item">
+    <div class="bar-val" id="critsDisplay">0</div>
+    <div class="bar-lbl">Crits</div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let state = {
+  score: 0,
+  total: 0,
+  clicks: 0,
+  crits: 0,
+  clickPower: 1,
+  cps: 0,
+  critChance: 0.05,
+};
+
+// ─── UPGRADES ────────────────────────────────────────────
+const upgradeDefs = [
+  { id: 'u1', name: 'Sharp Edge',     desc: '+1 click power',        cost: 15,    effect: () => { state.clickPower += 1; },    costScale: 2.2  },
+  { id: 'u2', name: 'Void Pulse',     desc: '+0.5/sec auto',         cost: 30,    effect: () => { state.cps += 0.5; },         costScale: 2.5  },
+  { id: 'u3', name: 'Prism Core',     desc: '+3 click power',        cost: 120,   effect: () => { state.clickPower += 3; },    costScale: 2.8  },
+  { id: 'u4', name: 'Echo Shard',     desc: '+2/sec auto',           cost: 250,   effect: () => { state.cps += 2; },           costScale: 2.8  },
+  { id: 'u5', name: 'Crit Lens',      desc: '+5% crit chance',       cost: 400,   effect: () => { state.critChance += 0.05; }, costScale: 3.0  },
+  { id: 'u6', name: 'Fractal Loop',   desc: '+10 click power',       cost: 1000,  effect: () => { state.clickPower += 10; },   costScale: 3.0  },
+  { id: 'u7', name: 'Rift Beacon',    desc: '+10/sec auto',          cost: 2500,  effect: () => { state.cps += 10; },          costScale: 3.2  },
+  { id: 'u8', name: 'Null Matrix',    desc: '×2 all click power',    cost: 8000,  effect: () => { state.clickPower *= 2; },    costScale: 4.0  },
+  { id: 'u9', name: 'Apex Vertex',    desc: '+50/sec auto',          cost: 20000, effect: () => { state.cps += 50; },          costScale: 3.5  },
+  { id:'u10', name: 'Singularity',    desc: '×3 all sources',        cost: 75000, effect: () => { state.clickPower *= 3; state.cps *= 3; }, costScale: 5.0 },
+];
+
+const upgradeOwned = {};
+const upgradeCosts = {};
+
+upgradeDefs.forEach(u => {
+  upgradeOwned[u.id] = 0;
+  upgradeCosts[u.id] = u.cost;
+});
+
+// ─── MILESTONES ──────────────────────────────────────────
+const milestoneDefs = [
+  { id: 'm1', name: 'First Triangle', req: 1,      type: 'total', icon: '▲' },
+  { id: 'm2', name: 'Hundred',        req: 100,    type: 'total', icon: '▲▲' },
+  { id: 'm3', name: 'Kiloform',       req: 1000,   type: 'total', icon: '◈' },
+  { id: 'm4', name: 'Void Walker',    req: 10000,  type: 'total', icon: '⟁' },
+  { id: 'm5', name: 'Apex Being',     req: 100000, type: 'total', icon: '✦' },
+  { id: 'm6', name: '10 Crits',       req: 10,     type: 'crits', icon: '★' },
+  { id: 'm7', name: '100 Clicks',     req: 100,    type: 'clicks', icon: '◉' },
+];
+
+const milestoneUnlocked = {};
+milestoneDefs.forEach(m => milestoneUnlocked[m.id] = false);
+
+// ─── DOM REFS ─────────────────────────────────────────────
+const scoreDisplay    = document.getElementById('scoreDisplay');
+const cpsDisplay      = document.getElementById('cpsDisplay');
+const clickPowerDisp  = document.getElementById('clickPowerDisplay');
+const critDisplay     = document.getElementById('critDisplay');
+const totalDisplay    = document.getElementById('totalDisplay');
+const clicksDisplay   = document.getElementById('clicksDisplay');
+const critsDisplay    = document.getElementById('critsDisplay');
+const upgradeList     = document.getElementById('upgradeList');
+const milestoneList   = document.getElementById('milestoneList');
+const clicker         = document.getElementById('clicker');
+const scoreEl         = document.getElementById('scoreDisplay');
+const flash           = document.getElementById('screenFlash');
+
+// ─── BUILD UI ─────────────────────────────────────────────
+function buildMilestones() {
+  milestoneList.innerHTML = '';
+  milestoneDefs.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'milestone-item' + (milestoneUnlocked[m.id] ? ' unlocked' : '');
+    div.id = 'ms-' + m.id;
+    div.innerHTML = `
+      <svg class="milestone-icon" viewBox="0 0 28 28">
+        <polygon points="14,2 26,24 2,24" fill="${milestoneUnlocked[m.id] ? 'rgba(124,58,237,0.6)' : 'rgba(50,20,80,0.5)'}" stroke="${milestoneUnlocked[m.id] ? '#a855f7' : 'rgba(124,58,237,0.2)'}" stroke-width="1.5"/>
+        <text x="14" y="20" text-anchor="middle" font-size="10" fill="white" font-family="Space Mono">${m.icon[0]}</text>
+      </svg>
+      <div class="milestone-text">
+        <span class="milestone-name">${m.name}</span>
+        <span class="milestone-req">${m.req.toLocaleString()} ${m.type}</span>
+      </div>
+    `;
+    milestoneList.appendChild(div);
+  });
+}
+
+function buildUpgrades() {
+  upgradeList.innerHTML = '';
+  upgradeDefs.forEach(u => {
+    const cost = Math.floor(upgradeCosts[u.id]);
+    const canAfford = state.score >= cost;
+    const btn = document.createElement('button');
+    btn.className = 'upgrade-btn' + (canAfford ? ' affordable' : '');
+    btn.disabled = !canAfford;
+    btn.id = 'upg-' + u.id;
+    btn.innerHTML = `
+      <span class="upg-name">${u.name}</span>
+      <span class="upg-desc">${u.desc}</span>
+      <span class="upg-cost">▲ ${formatNum(cost)}</span>
+      <span class="upg-owned">${upgradeOwned[u.id] || ''}</span>
+    `;
+    btn.addEventListener('click', () => buyUpgrade(u));
+    upgradeList.appendChild(btn);
+  });
+}
+
+// ─── CLICK HANDLER ────────────────────────────────────────
+clicker.addEventListener('click', (e) => {
+  const isCrit = Math.random() < state.critChance;
+  const gain = isCrit ? state.clickPower * 5 : state.clickPower;
+
+  state.score += gain;
+  state.total += gain;
+  state.clicks++;
+  if (isCrit) state.crits++;
+
+  // Flash body glow
+  if (isCrit) {
+    flash.classList.add('active');
+    setTimeout(() => flash.classList.remove('active'), 300);
+  }
+
+  // Float label
+  const label = document.createElement('div');
+  label.className = 'float-label' + (isCrit ? ' crit' : '');
+  label.textContent = (isCrit ? '★ ' : '+') + formatNum(gain);
+  label.style.left = (e.clientX - 20) + 'px';
+  label.style.top  = (e.clientY - 20) + 'px';
+  document.body.appendChild(label);
+  label.addEventListener('animationend', () => label.remove());
+
+  // Score pop
+  scoreEl.classList.remove('pop');
+  void scoreEl.offsetWidth;
+  scoreEl.classList.add('pop');
+
+  updateUI();
+  checkMilestones();
+});
+
+// ─── UPGRADE HANDLER ──────────────────────────────────────
+function buyUpgrade(u) {
+  const cost = Math.floor(upgradeCosts[u.id]);
+  if (state.score < cost) return;
+  state.score -= cost;
+  u.effect();
+  upgradeOwned[u.id]++;
+  upgradeCosts[u.id] = u.cost * Math.pow(u.costScale, upgradeOwned[u.id]);
+  buildUpgrades();
+  updateUI();
+}
+
+// ─── AUTO CLICKER ─────────────────────────────────────────
+setInterval(() => {
+  if (state.cps <= 0) return;
+  const gain = state.cps / 20; // 50ms ticks
+  state.score += gain;
+  state.total += gain;
+  updateUI();
+  checkMilestones();
+}, 50);
+
+// ─── UPDATE UI ────────────────────────────────────────────
+function updateUI() {
+  scoreDisplay.textContent   = formatNum(Math.floor(state.score));
+  cpsDisplay.textContent     = formatNum(state.cps);
+  clickPowerDisp.textContent = formatNum(state.clickPower);
+  critDisplay.textContent    = Math.round(state.critChance * 100) + '%';
+  totalDisplay.textContent   = formatNum(Math.floor(state.total));
+  clicksDisplay.textContent  = formatNum(state.clicks);
+  critsDisplay.textContent   = formatNum(state.crits);
+
+  // Update upgrade affordability
+  upgradeDefs.forEach(u => {
+    const btn = document.getElementById('upg-' + u.id);
+    if (!btn) return;
+    const cost = Math.floor(upgradeCosts[u.id]);
+    const canAfford = state.score >= cost;
+    btn.disabled = !canAfford;
+    btn.className = 'upgrade-btn' + (canAfford ? ' affordable' : '');
+    btn.querySelector('.upg-cost').textContent = '▲ ' + formatNum(cost);
+    btn.querySelector('.upg-owned').textContent = upgradeOwned[u.id] || '';
+  });
+}
+
+// ─── MILESTONES ───────────────────────────────────────────
+function checkMilestones() {
+  milestoneDefs.forEach(m => {
+    if (milestoneUnlocked[m.id]) return;
+    const val = m.type === 'total' ? state.total : m.type === 'crits' ? state.crits : state.clicks;
+    if (val >= m.req) {
+      milestoneUnlocked[m.id] = true;
+      const el = document.getElementById('ms-' + m.id);
+      if (el) {
+        el.classList.add('unlocked', 'just-unlocked');
+        el.addEventListener('animationend', () => el.classList.remove('just-unlocked'), { once: true });
+        buildMilestones();
+      }
+    }
+  });
+}
+
+// ─── FORMAT ───────────────────────────────────────────────
+function formatNum(n) {
+  n = Math.floor(n);
+  if (n >= 1e9)  return (n/1e9).toFixed(2)  + 'B';
+  if (n >= 1e6)  return (n/1e6).toFixed(2)  + 'M';
+  if (n >= 1e3)  return (n/1e3).toFixed(1)  + 'K';
+  return n.toString();
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+buildMilestones();
+buildUpgrades();
+updateUI();
+</script>
+</body>
+</html>

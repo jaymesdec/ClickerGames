@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pink Star Clicker Pro</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  overflow-x:hidden;
+  background: radial-gradient(circle at top,#ffd6ec,#ffb6d9,#ff8cc8);
+  text-align:center;
+  color:#8b004d;
+}
+h1{color:#ff2f92;margin:10px;}
+#score{font-size:36px;}
+#level,#combo{margin:5px;}
+#game{display:flex;justify-content:center;align-items:center;gap:40px;margin-top:15px;}
+#star{font-size:130px;cursor:pointer;transition:.1s;}
+#star:hover{transform:scale(1.15)}
+#star:active{transform:scale(.9)}
+#mascot{font-size:80px;transition:.2s;}
+button{
+  background:#ff4da6;
+  border:none;
+  padding:10px 15px;
+  margin:5px;
+  color:white;
+  border-radius:10px;
+  cursor:pointer;
+}
+button:hover{background:#ff2f92;}
+.spark{position:absolute;font-size:18px;animation:spark .7s forwards;}
+@keyframes spark{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-50px)}}
+.falling{position:absolute;color:#ff69b4;animation:fall linear infinite;}
+@keyframes fall{from{transform:translateY(-50px)}to{transform:translateY(110vh)}}
+#shop{margin-top:20px;}
+#achievements{margin-top:15px;font-size:14px;}
+#audioControl{margin-top:15px;padding:6px 12px;border-radius:8px;background:#ff4da6;color:white;border:none;cursor:pointer;}
+#audioControl:hover{background:#ff2f92;}
+</style>
+</head>
+<body>
+
+<h1>⭐ Pink Star Clicker Pro ⭐</h1>
+<div id="score">Stars: 0</div>
+<div id="level">Level: 1</div>
+<div id="combo">Combo: 0</div>
+
+<div id="game">
+<div id="mascot">🐱</div>
+<div id="star">⭐</div>
+</div>
+
+<div id="shop">
+<h3>Shop</h3>
+<button onclick="buyMulti()">Double Stars (50)</button>
+<button onclick="buyAuto()">Auto Clicker (100)</button>
+<button onclick="buyMega()">Mega Click (500)</button>
+<button onclick="unlockRainbow()">Rainbow Star (1000)</button>
+<button onclick="buyFactory()">Star Factory (2000)</button>
+</div>
+
+<div>
+<button id="audioControl">Play Music 🎵</button>
+</div>
+
+<div id="achievements"></div>
+
+<audio id="bgmusic" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_0b7f2e4d8c.mp3?filename=cute-chill-loop-11387.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+let score=0, multiplier=1, auto=0, factory=0, level=1, combo=0, lastClick=0, starSkin="⭐";
+const star=document.getElementById("star");
+const mascot=document.getElementById("mascot");
+const scoreDisplay=document.getElementById("score");
+const levelDisplay=document.getElementById("level");
+const comboDisplay=document.getElementById("combo");
+const achievements=document.getElementById("achievements");
+const bgmusic=document.getElementById("bgmusic");
+const audioControl=document.getElementById("audioControl");
+let musicPlaying=false;
+
+// Play/pause music
+audioControl.onclick=()=>{
+  if(!musicPlaying){bgmusic.play();musicPlaying=true; audioControl.textContent="Pause Music 🔇";}
+  else{bgmusic.pause();musicPlaying=false; audioControl.textContent="Play Music 🎵";}
+};
+
+star.onclick=(e)=>{
+  mascot.style.transform="scale(1.3)";
+  setTimeout(()=>mascot.style.transform="scale(1)",200);
+  let now=Date.now();
+  if(now-lastClick<400){combo++;}else{combo=0;}
+  lastClick=now;
+  let gained=multiplier+combo;
+  if(Math.random()<0.03){gained*=100;alert("💎 DIAMOND STAR!");}
+  score+=gained;
+  if(score>level*200) level++;
+  update();
+  explosion(e.pageX,e.pageY);
+  clickSound();
+};
+
+function update(){
+  scoreDisplay.textContent="Stars: "+Math.floor(score);
+  levelDisplay.textContent="Level: "+level;
+  comboDisplay.textContent="Combo: "+combo;
+  star.textContent=starSkin;
+  checkAchievements();
+}
+
+// Shop functions
+function buyMulti(){if(score>=50){score-=50;multiplier*=2;update();}}
+function buyAuto(){if(score>=100){score-=100;auto++;update();}}
+function buyMega(){if(score>=500){score-=500;multiplier+=10;update();}}
+function unlockRainbow(){if(score>=1000){score-=1000;starSkin="🌈";update();}}
+function buyFactory(){if(score>=2000){score-=2000;factory++;update();}}
+
+// Auto earn
+setInterval(()=>{score+=auto; score+=factory*5; update();},1000);
+
+// Particle explosion
+function explosion(x,y){
+  for(let i=0;i<8;i++){
+    let s=document.createElement("div");
+    s.className="spark"; s.innerHTML="✨";
+    s.style.left=x+(Math.random()*50-25)+"px";
+    s.style.top=y+(Math.random()*50-25)+"px";
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),700);
+  }
+}
+
+// Click sound
+function clickSound(){
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.frequency.value=700; osc.type="triangle";
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.00001,ctx.currentTime+0.15);
+}
+
+// Falling stars
+function falling(){
+  let s=document.createElement("div");
+  s.className="falling"; s.innerHTML="⭐";
+  s.style.left=Math.random()*100+"vw";
+  s.style.animationDuration=(3+Math.random()*6)+"s";
+  document.body.appendChild(s);
+  setTimeout(()=>s.remove(),9000);
+}
+setInterval(falling,600);
+
+// Achievements
+function checkAchievements(){
+  let text="";
+  if(score>=100) text+="⭐ 100 Stars!<br>";
+  if(score>=500) text+="💖 500 Stars!<br>";
+  if(score>=1000) text+="🌈 Rainbow Star!<br>";
+  if(level>=10) text+="👑 Level 10!<br>";
+  if(Math.random()<0.002){score+=500;text+="🎰 Lucky Event! +500 Stars<br>";}
+  achievements.innerHTML=text;
+}
+
+update();
+</script>
+
+</body>
+</html>

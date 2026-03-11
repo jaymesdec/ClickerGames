@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clicker Games Arcade</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 3rem 1rem 2rem;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-bottom: 3px solid #e94560;
+  }
+
+  header h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #e94560, #f5a623, #e94560);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  @keyframes shimmer {
+    to { background-position: 200% center; }
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    color: #8899aa;
+    font-size: 1.1rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 2.5rem auto;
+    padding: 0 1.5rem;
+  }
+
+  .card {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4a;
+    border-radius: 14px;
+    padding: 1.8rem;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(233, 69, 96, 0.15);
+    border-color: #e94560;
+  }
+
+  .card h2 {
+    font-size: 1.3rem;
+    color: #fff;
+  }
+
+  .card .student {
+    font-size: 0.9rem;
+    color: #8899aa;
+  }
+
+  .card a {
+    display: inline-block;
+    margin-top: auto;
+    padding: 0.6rem 1.4rem;
+    background: #e94560;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    text-align: center;
+    transition: background 0.2s;
+  }
+
+  .card a:hover {
+    background: #c73650;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: #555;
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Clicker Games Arcade</h1>
+  <p>Click a game to play!</p>
+</header>
+
+<div class="grid">
+
+  <div class="card">
+    <h2>Cookie Factory Clicker</h2>
+    <span class="student">Michael Athas</span>
+    <a href="games/athas-michael.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>TRIAD &mdash; The Clicker</h2>
+    <span class="student">Nico Brennan Pacheco</span>
+    <a href="games/brennanpacheco-nico.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Space Invader Clicker</h2>
+    <span class="student">Oscar Cunningham</span>
+    <a href="games/cunningham-oscar.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Garfield Clicker Deluxe</h2>
+    <span class="student">Corinne DeCorte</span>
+    <a href="games/decorte-corinne.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Empire Idle</h2>
+    <span class="student">Anay Desai</span>
+    <a href="games/desai-anay.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Panda Clicker</h2>
+    <span class="student">Oliviya Egar</span>
+    <a href="games/egar-oliviya.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Simple Clicker Game</h2>
+    <span class="student">Leo Korobka</span>
+    <a href="games/korobka-leo.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Pink Star Clicker Pro</h2>
+    <span class="student">Maya Laurence</span>
+    <a href="games/laurence-maya.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Knight Battle Game</h2>
+    <span class="student">Dean Moreno</span>
+    <a href="games/moreno-dean.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Dig to the Other Side</h2>
+    <span class="student">Liam O'Connor</span>
+    <a href="games/oconnor-liam.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Ultimate F1 Clicker</h2>
+    <span class="student">AJ Shekhar</span>
+    <a href="games/shekhar-aj.html">Play</a>
+  </div>
+
+  <div class="card">
+    <h2>Dave's Hot Chicken Clicker</h2>
+    <span class="student">Darshan Sitapara</span>
+    <a href="games/sitapara-darshan.html">Play</a>
+  </div>
+
+</div>
+
+<footer>Clicker Games Arcade</footer>
+
+</body>
+</html>

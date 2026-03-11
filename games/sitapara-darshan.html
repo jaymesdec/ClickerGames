@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dave's Hot Chicken Clicker</title>
+
+<style>
+
+/* Page style */
+body{
+font-family:Arial;
+text-align:center;
+background:red;
+color:white;
+}
+
+/* Logo */
+#logo{
+width:260px;
+cursor:pointer;
+transition:transform .1s;
+}
+
+#logo:active{
+transform:scale(.9);
+}
+
+/* Score text */
+#score{
+font-size:28px;
+}
+
+/* Gems display */
+#gems{
+font-size:22px;
+}
+
+/* Achievement page */
+#achievementPage{
+display:none;
+background:#990000;
+padding:20px;
+margin-top:20px;
+}
+
+/* Turtle button */
+#turtleButton{
+font-size:40px;
+cursor:pointer;
+}
+
+/* Side turtles */
+.turtleSide{
+position:fixed;
+font-size:40px;
+}
+
+.leftTurtle{ left:10px; }
+.rightTurtle{ right:10px; }
+
+/* Mythical turtle */
+#mythical{
+position:fixed;
+font-size:50px;
+cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🔥 Dave's Hot Chicken Clicker 🔥</h1>
+
+<div id="score">Hot Chicken: 0</div>
+<div id="gems">💎 Gems: 0</div>
+
+<img id="logo"
+src="https://upload.wikimedia.org/wikipedia/en/f/ff/Dave%27s_Hot_Chicken_logo.png">
+
+<br>
+
+<button id="upgradeBtn" onclick="buyUpgrade()">Spicy Upgrade (Cost: 50)</button>
+<button onclick="buyAutoClicker()">Auto Clicker (Cost: 5 Gems)</button>
+
+<br><br>
+
+<div id="turtleButton" onclick="openAchievements()">🐢</div>
+
+<div id="achievementPage">
+
+<h2>🏆 Achievements</h2>
+
+<div id="achievements"></div>
+
+<button onclick="closeAchievements()">Close</button>
+
+</div>
+
+<script>
+
+/* PLAYER STATS */
+
+let chicken=0
+let chickenPerClick=1
+let upgradeCost=50
+
+let gems=0
+let autoClickers=0
+
+let turtleCount=0
+let mythicalCollected=0
+
+/* ACHIEVEMENT SYSTEM */
+
+let achievements=[
+{ id:1, text:"First Bite (10 chicken)", goal:10, type:"chicken", done:false },
+{ id:2, text:"Chicken Lover (50 chicken)", goal:50, type:"chicken", done:false },
+{ id:3, text:"Chicken Master (200 chicken)", goal:200, type:"chicken", done:false }
+]
+
+/* Show achievements */
+
+function renderAchievements(){
+
+let box=document.getElementById("achievements")
+
+box.innerHTML=""
+
+achievements.forEach(a=>{
+
+let p=document.createElement("p")
+
+p.id="a"+a.id
+
+p.textContent=(a.done?"✅ ":"❌ ")+a.text
+
+p.onclick=function(){claimAchievement(a)}
+
+box.appendChild(p)
+
+})
+
+}
+
+renderAchievements()
+
+/* CLICKING CHICKEN */
+
+let logo=document.getElementById("logo")
+
+logo.onclick=function(){
+
+let bonus=chickenPerClick*(turtleCount*.15)
+
+chicken+=Math.floor(chickenPerClick+bonus)
+
+updateScore()
+
+checkAchievements()
+
+}
+
+/* UPDATE SCORE */
+
+function updateScore(){
+
+document.getElementById("score").textContent="Hot Chicken: "+chicken
+document.getElementById("gems").textContent="💎 Gems: "+gems
+
+}
+
+/* SPICY UPGRADE */
+
+function buyUpgrade(){
+
+if(chicken>=upgradeCost){
+
+chicken-=upgradeCost
+
+chickenPerClick++
+
+upgradeCost=Math.floor(upgradeCost*1.8)
+
+document.getElementById("upgradeBtn").textContent=
+"Spicy Upgrade (Cost: "+upgradeCost+")"
+
+updateScore()
+
+}
+
+}
+
+/* AUTOCLICKER */
+
+function buyAutoClicker(){
+
+if(gems>=5){
+
+gems-=5
+autoClickers++
+
+updateScore()
+
+}
+
+}
+
+/* AUTOCLICK EVERY SECOND */
+
+setInterval(function(){
+
+chicken+=autoClickers
+
+updateScore()
+
+checkAchievements()
+
+},1000)
+
+/* ACHIEVEMENT CHECKER */
+
+function checkAchievements(){
+
+achievements.forEach(a=>{
+
+if(!a.done){
+
+if(a.type=="chicken" && chicken>=a.goal){
+
+a.done=true
+
+spawnTurtle()
+
+/* unlock new achievements */
+
+if(a.goal==50){
+addAchievement("Chicken King (500 chicken)",500,"chicken")
+}
+
+if(a.goal==200){
+addAchievement("Legendary Chicken (2000 chicken)",2000,"chicken")
+}
+
+renderAchievements()
+
+}
+
+}
+
+})
+
+/* mythical turtle achievement */
+
+if(mythicalCollected>=3){
+addAchievement("Mythical Hunter (3 mythical turtles)",3,"mythical")
+}
+
+}
+
+/* ADD NEW ACHIEVEMENT */
+
+function addAchievement(text,goal,type){
+
+achievements.push({
+id:achievements.length+1,
+text:text,
+goal:goal,
+type:type,
+done:false
+})
+
+}
+
+/* CLAIM ACHIEVEMENT */
+
+function claimAchievement(a){
+
+if(a.done){
+
+turtleCount++
+
+spawnTurtle()
+
+}
+
+}
+
+/* SPAWN SIDE TURTLE */
+
+function spawnTurtle(){
+
+let t=document.createElement("div")
+
+t.textContent="🐢"
+
+t.classList.add("turtleSide")
+
+if(turtleCount%2==0){
+t.classList.add("rightTurtle")
+}else{
+t.classList.add("leftTurtle")
+}
+
+t.style.top=Math.random()*80+"%"
+
+document.body.appendChild(t)
+
+}
+
+/* MYTHICAL TURTLE SPAWN */
+
+setInterval(spawnMythical,30000)
+
+function spawnMythical(){
+
+let m=document.createElement("div")
+
+m.id="mythical"
+
+m.textContent="🐢✨"
+
+m.style.left=Math.random()*80+"%"
+m.style.top=Math.random()*70+"%"
+
+document.body.appendChild(m)
+
+m.onclick=function(){
+
+let reward=Math.floor(Math.random()*5)+1
+
+gems+=reward
+
+mythicalCollected++
+
+updateScore()
+
+m.remove()
+
+}
+
+}
+
+/* OPEN / CLOSE ACHIEVEMENTS */
+
+function openAchievements(){
+document.getElementById("achievementPage").style.display="block"
+}
+
+function closeAchievements(){
+document.getElementById("achievementPage").style.display="none"
+}
+
+</script>
+
+</body>
+</html>
